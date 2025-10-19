@@ -1,0 +1,56 @@
+const CACHE_NAME = 'moto-valdo-condutor-v1';
+// Lista de arquivos essenciais para o funcionamento offline
+const urlsToCache = [
+    '/',
+    'index.html',
+    // Arquivos CSS/JS do Leaflet são carregados via CDN e não serão cacheados pelo SW
+    // 'css/style.css', 
+    // 'js/app.js',
+    // 'js/api.js', // Se você voltar a usar arquivos separados
+    'manifest.json',
+    'assets/Aple-touch-icon.png',
+    'assets/Favicon.png',
+    'assets/Icon. 512.jpg'
+];
+
+self.addEventListener('install', (event) => {
+    // Instala e armazena o cache
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => {
+                console.log('Service Worker: Cache aberto e arquivos pré-armazenados.');
+                return cache.addAll(urlsToCache);
+            })
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    // Tenta obter da rede primeiro, se falhar, usa o cache
+    event.respondWith(
+        fetch(event.request).catch(() => {
+            return caches.match(event.request).then(response => {
+                if (response) {
+                    return response;
+                }
+                // Se não encontrar na rede nem no cache, retorna uma página de erro (opcional)
+                return caches.match('index.html'); 
+            });
+        })
+    );
+});
+
+self.addEventListener('activate', (event) => {
+    const cacheWhitelist = [CACHE_NAME];
+    event.waitUntil(
+        caches.keys().then((cacheNames) => {
+            return Promise.all(
+                cacheNames.map((cacheName) => {
+                    if (cacheWhitelist.indexOf(cacheName) === -1) {
+                        console.log(`Service Worker: Deletando cache antigo: ${cacheName}`);
+                        return caches.delete(cacheName);
+                    }
+                })
+            );
+        })
+    );
+});
